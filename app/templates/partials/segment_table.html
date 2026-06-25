@@ -1,0 +1,28 @@
+<div class="card card-tuni">
+  <div class="card-body p-0">
+  {% if segments %}
+    <div class="table-responsive">
+      <table class="table table-sm table-hover mb-0">
+        <thead>
+          <tr>
+            <th style="width: 80px;">Time</th>
+            <th style="width: 140px;">Speaker</th>
+            <th>Text</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for seg in segments %}
+          <tr>
+            <td class="text-muted small font-monospace">{{ seg.timestamp }}</td>
+            <td><span class="badge bg-{{ seg.color }}">{{ seg.speaker }}</span></td>
+            <td>{{ seg.text }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="p-4 text-muted">No segments available.</div>
+  {% endif %}
+  </div>
+</div>

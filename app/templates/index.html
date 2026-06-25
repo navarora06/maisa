@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="row g-4">
+  <div class="col-12">
+    <h2 class="fw-bold">Audio upload</h2>
+    <p class="text-muted mb-0">Upload an audio file to transcribe it. Toggle translation to also get an English version.</p>
+  </div>
+
+  <div class="col-12 col-lg-8">
+    <div class="card card-tuni">
+      <div class="card-body p-4">
+        <h5 class="card-title mb-3">Upload audio</h5>
+
+        <form method="post" action="{{ url_for('main.upload_audio') }}" enctype="multipart/form-data">
+          {{ form.csrf_token }}
+
+          <div class="mb-3">
+            {{ form.title.label(class="form-label fw-medium") }}
+            {{ form.title(class="form-control", placeholder="e.g. Team meeting 2026-06-25") }}
+          </div>
+
+          <div class="mb-3">
+            {{ form.source_language.label(class="form-label fw-medium") }}
+            {{ form.source_language(class="form-select") }}
+            <div class="form-text">Language spoken in the audio file.</div>
+          </div>
+
+          <div class="mb-4">
+            <div class="form-check form-switch">
+              {{ form.translate_to_english(class="form-check-input", role="switch", id="translateToggle") }}
+              <label class="form-check-label fw-medium" for="translateToggle">
+                Translate transcription to English
+              </label>
+            </div>
+            <div class="form-text">
+              When enabled, the original transcription is kept and an English translation is added.
+              When disabled, only the transcription in the source language is produced.
+            </div>
+          </div>
+
+          <div class="upload-zone mb-4">
+            {{ form.audio.label(class="form-label fw-medium") }}
+            {{ form.audio(class="form-control", accept="audio/*,.mp3,.mp4,.m4a,.wav,.ogg,.flac,.webm") }}
+            <div class="form-text mt-2">Supported: WAV, MP3, MP4, M4A, OGG, FLAC, WebM</div>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-lg">
+            Upload &amp; Process
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mt-2">
+  <div class="col-12">
+    <h4 class="fw-bold">Upload history</h4>
+  </div>
+
+  <div class="col-12">
+    <div class="card card-tuni">
+      <div class="card-body">
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Title</th>
+                <th>Language</th>
+                <th>Translate</th>
+                <th>Status</th>
+                <th>Created</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for job in jobs %}
+              <tr>
+                <td>{{ job.id }}</td>
+                <td>
+                  {% if job.status.value == "READY" %}
+                    <a href="{{ url_for('main.detail', job_id=job.id) }}">{{ job.title }}</a>
+                  {% elif job.status.value in ("UPLOADED", "PROCESSING") %}
+                    <a href="{{ url_for('main.detail', job_id=job.id) }}">{{ job.title }}</a>
+                    <span class="spinner-border spinner-border-sm text-primary ms-1" role="status"></span>
+                  {% else %}
+                    <a href="{{ url_for('main.detail', job_id=job.id) }}" class="text-danger">{{ job.title }}</a>
+                  {% endif %}
+                </td>
+                <td>{{ job.source_language }}</td>
+                <td>{{ "Yes" if job.translate_to_english else "No" }}</td>
+                <td><span class="badge status-badge {{ job.status.value }}">{{ job.status.value }}</span></td>
+                <td class="text-muted">{{ job.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                <td class="text-end">
+                  {% if job.status.value == "READY" %}
+                    <a class="btn btn-sm btn-link text-primary p-1" href="{{ url_for('main.detail', job_id=job.id) }}" title="View">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16">
+                        <path d="M10.5 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z"/>
+                        <path d="M0 8s3-5.5 8-5.5S16 8 16 8s-3 5.5-8 5.5S0 8 0 8zm8 3.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"/>
+                      </svg>
+                    </a>
+                  {% endif %}
+                  <form method="post" action="{{ url_for('main.delete_job', job_id=job.id) }}" onsubmit="return confirm('Delete this job?');" class="d-inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-sm btn-link text-danger p-1" title="Delete">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16">
+                        <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6z"/>
+                        <path fill-rule="evenodd" d="M14.5 3a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1V1a1 1 0 0 1 1-1h13a1 1 0 0 1 1 1v2zM1 3v1h12V3H1zm8 8a2 2 0 1 1-4 0 2 2 0 0 1 4 0z"/>
+                      </svg>
+                    </button>
+                  </form>
+                </td>
+              </tr>
+              {% endfor %}
+              {% if jobs|length == 0 %}
+              <tr><td colspan="7" class="text-muted">No uploads yet.</td></tr>
+              {% endif %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+{% set processing_count = namespace(n=0) %}
+{% for job in jobs %}
+  {% if job.status.value in ('UPLOADED', 'PROCESSING') %}
+    {% set processing_count.n = processing_count.n + 1 %}
+  {% endif %}
+{% endfor %}
+{% if processing_count.n > 0 %}
+<script>
+  setTimeout(() => window.location.reload(), 8000);
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
+  <div>
+    <h2 class="fw-bold mb-1">{{ job.title }}</h2>
+    <p class="text-muted mb-0">
+      {{ job.source_language }}
+      {% if job.translate_to_english %} &middot; Translation enabled{% endif %}
+      &middot; <span class="badge status-badge {{ job.status.value }}">{{ job.status.value }}</span>
+    </p>
+  </div>
+  <div>
+    <a href="{{ url_for('main.index') }}" class="btn btn-sm btn-outline-secondary">Back</a>
+  </div>
+</div>
+
+{% if job.status.value in ("UPLOADED", "PROCESSING") %}
+<div class="alert alert-info d-flex align-items-center">
+  <div class="spinner-border spinner-border-sm me-3" role="status"></div>
+  Processing audio — transcription{% if job.translate_to_english %} and translation{% endif %} in progress. This page will refresh automatically.
+</div>
+{% endif %}
+
+{% if job.status.value == "FAILED" %}
+<div class="alert alert-danger">
+  <strong>Processing failed.</strong>
+  {% if job.error_message %}<br><small>{{ job.error_message }}</small>{% endif %}
+</div>
+{% endif %}
+
+{% if job.status.value == "READY" and result %}
+
+<ul class="nav nav-tabs mb-3" id="resultTabs" role="tablist">
+  <li class="nav-item" role="presentation">
+    <button class="nav-link active" id="transcript-tab" data-bs-toggle="tab" data-bs-target="#transcript-pane" type="button">
+      Transcription
+    </button>
+  </li>
+  {% if job.translate_to_english and result.translation %}
+  <li class="nav-item" role="presentation">
+    <button class="nav-link" id="translation-tab" data-bs-toggle="tab" data-bs-target="#translation-pane" type="button">
+      Translation (English)
+    </button>
+  </li>
+  {% endif %}
+</ul>
+
+<div class="tab-content">
+  <div class="tab-pane fade show active" id="transcript-pane" role="tabpanel">
+    <div class="d-flex gap-2 mb-3 flex-wrap">
+      <a href="{{ url_for('main.download', job_id=job.id, content_type='transcript') }}" class="btn btn-sm btn-outline-primary">Download PDF</a>
+      <a href="{{ url_for('main.download_txt', job_id=job.id, content_type='transcript') }}" class="btn btn-sm btn-outline-secondary">Download TXT</a>
+    </div>
+    {% with segments=transcript_segments %}
+      {% include "partials/segment_table.html" %}
+    {% endwith %}
+  </div>
+
+  {% if job.translate_to_english and result.translation %}
+  <div class="tab-pane fade" id="translation-pane" role="tabpanel">
+    <div class="d-flex gap-2 mb-3 flex-wrap">
+      <a href="{{ url_for('main.download', job_id=job.id, content_type='translation') }}" class="btn btn-sm btn-outline-primary">Download PDF</a>
+      <a href="{{ url_for('main.download_txt', job_id=job.id, content_type='translation') }}" class="btn btn-sm btn-outline-secondary">Download TXT</a>
+    </div>
+    {% with segments=translation_segments %}
+      {% include "partials/segment_table.html" %}
+    {% endwith %}
+  </div>
+  {% endif %}
+</div>
+
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+{% if job.status.value in ("UPLOADED", "PROCESSING") %}
+<script>
+  setTimeout(() => window.location.reload(), 5000);
+</script>
+{% endif %}
+{% endblock %}

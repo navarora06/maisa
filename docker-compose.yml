@@ -1,0 +1,29 @@
+services:
+  web:
+    build: .
+    command: python run.py
+    ports:
+      - "${WEB_PORT:-8080}:5000"
+    env_file:
+      - .env
+    volumes:
+      - app-data:/app/data
+    depends_on:
+      - redis
+
+  worker:
+    build: .
+    command: celery -A tasks.celery_app worker --loglevel=info --concurrency=1
+    env_file:
+      - .env
+    volumes:
+      - app-data:/app/data
+    depends_on:
+      - redis
+
+  redis:
+    image: redis:7-alpine
+    # No host port — web/worker reach redis on the internal Docker network only
+
+volumes:
+  app-data:
